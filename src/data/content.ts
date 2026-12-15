@@ -1,21 +1,22 @@
-import type { SignInIntent } from '../types';
+import type { PageId, SignInIntent } from '../types';
 
 export type SectionId = 'home' | 'services' | 'community' | 'properties' | 'sdhai' | 'faq';
 
 export type NavLink = {
-  id: SectionId;
+  id: PageId;
   label: string;
   href: `#${string}`;
   /** Compact links use a narrower hit area, matching the Figma SDHAI item. */
   compact?: boolean;
 };
 
+/** Primary navigation shared by every public page (Figma: Nav bar). */
 export const NAV_LINKS: NavLink[] = [
-  { id: 'home', label: 'Home', href: '#home' },
-  { id: 'services', label: 'Our services', href: '#services' },
-  { id: 'community', label: 'Business & Facilities', href: '#community' },
-  { id: 'sdhai', label: 'SDHAI', href: '#sdhai', compact: true },
-  { id: 'faq', label: 'Help and FAQs', href: '#faq' },
+  { id: 'home', label: 'Home', href: '#/' },
+  { id: 'services', label: 'Our services', href: '#/services' },
+  { id: 'business', label: 'Business & Facilities', href: '#/business' },
+  { id: 'about', label: 'SDHAI', href: '#/about', compact: true },
+  { id: 'terms', label: 'Help and FAQs', href: '#/terms' },
 ];
 
 export const INFO_STRIP = [

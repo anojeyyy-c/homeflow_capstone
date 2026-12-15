@@ -1,6 +1,6 @@
-# HomeFlow — SDHAI Public Home (P01.01)
+# HomeFlow — SDHAI Public Site
 
-React + TypeScript + Vite implementation of the HomeFlow landing page for the Severina Diamond Homeowners Association Inc. (SDHAI) capstone project.
+React + TypeScript + Vite implementation of the HomeFlow public website for the Severina Diamond Homeowners Association Inc. (SDHAI) capstone project. It covers the P01.01 landing page plus the inner public pages from the Figma exports (Services, Residents' Business Advertisement, Properties, Account Terms, About SDHAI).
 
 ## Open the project
 
@@ -34,16 +34,28 @@ npm run typecheck # TypeScript check only
 
 ## What is included
 
-- **Header + yellow intro strip** — sticky navigation with active-section underline, scroll-to-section links, and a responsive mobile menu.
-- **Hero** — matches the supplied 1920 × 1080 screenshot: eyebrow, two-line headline, supporting copy, CTAs, caption, and tinted aerial community photo.
-- **Our services** — three Figma service cards (Facility bookings, Payments & records, Documents & concerns).
-- **Business & Facilities** — green local-business artwork panel, facility list, and community listings CTA.
-- **Property feature** — aerial community visual with location chip and “Find your next chapter.” card.
-- **About SDHAI** — three pillars: who we serve, what we handle, how we protect records.
-- **Help and FAQs** — accessible accordion with answers based on the capstone documentation.
+- **Header + yellow intro strip** — sticky navigation shared by every page (Home, Our services, Business & Facilities, SDHAI, Help and FAQs, Sign In) with active-page underline, hash routing, and a responsive mobile menu.
+- **Home (P01.01)** — hero, Our services cards, Business & Facilities section, property feature with a “Browse properties” CTA, About SDHAI pillars, Help and FAQs accordion.
+- **Our services (P01.02, `#/services`)** — three resident-only cards (Facility bookings, Payment information, Documents & concerns) that open the sign-in dialog with the matching intent, plus Community forum and Residents' businesses cards and the public/private note.
+- **Business & Facilities (`#/business`)** — “Residents Business Advertisement”: three resident-owned business cards (Jhoanna's Home Bakes, Mikha's Creative Studio, Aiah's Everyday Essentials) with a “View business” dialog and inquiry link to the HOA office.
+- **Properties (`#/properties`)** — “Homes for your next chapter.” sample listing grid; each card opens a detail page (`#/properties/:slug`) with artwork, price, specs, description, features, and an inquiry email link. Reachable from the home property section and the community section.
+- **Help and FAQs / Account Terms (`#/terms`)** — HomeFlow Account Terms draft with the six sections from the export and a “Back to registration” button that opens sign-in.
+- **SDHAI / About (`#/about`)** — welcome copy from the export, contact information card (address, phones, email, office hours, Google Maps), Mission / Vision / Values pillars, and an office visit band.
 - **Footer** — brand, social placeholders, HOA contact numbers, email, and office hours.
 - **Sign-in dialog** — client-side demo with role selector (Resident / Board-Admin), validation, show/hide password, focus trap, Escape/backdrop close, and a preview session.
 - **Polish** — keyboard focus styles, reduced-motion support, reveal-on-scroll, hover states, and fluid sizing from 360 px to 1920 px.
+
+## Routes
+
+| Route | Page |
+| --- | --- |
+| `#/` | P01.01 Home |
+| `#/services` | P01.02 Our services |
+| `#/business` | Business & Facilities — Residents Business Advertisement |
+| `#/properties` | P01.03 Properties listing |
+| `#/properties/:slug` | Property detail (e.g. `#/properties/the-garden-residence`) |
+| `#/about` | P01.11 About SDHAI |
+| `#/terms` | Account Terms (Help and FAQs) |
 
 ## Design tokens
 
@@ -63,15 +75,19 @@ The hero copy follows the supplied screenshot. The lower sections, cards, spacin
 ```text
 homeflow/
 ├─ public/
-│  ├─ assets/hero-community.jpg   # tinted hero + property visual
+│  ├─ assets/hero-community.jpg   # tinted stage photo + listing/business artwork
 │  └─ favicon.svg
 ├─ src/
-│  ├─ components/                 # Header, Hero, sections, Footer, SignInModal, Toast…
-│  ├─ data/content.ts             # nav links, services, FAQs, contact details, socials
-│  ├─ hooks/useActiveSection.ts   # scroll-spy for nav underline
-│  ├─ App.tsx                     # page composition + demo session state
+│  ├─ components/                 # Header, Footer, PageStage, PropertyCard, BusinessModal, SignInModal, Toast…
+│  ├─ pages/                      # ServicesPage, BusinessPage, PropertiesPage, PropertyDetailPage, TermsPage, AboutPage
+│  ├─ data/
+│  │  ├─ content.ts               # nav links, services, FAQs, contact details, socials
+│  │  └─ pages.ts                 # services copy, businesses, properties, terms sections, about copy
+│  ├─ hooks/useHashRoute.ts       # hash router (#/, #/services, #/business, #/properties/:slug, #/about, #/terms)
+│  ├─ App.tsx                     # page switch + demo session state
 │  ├─ main.tsx
-│  ├─ styles.css                  # tokens, layout, components, responsive rules
+│  ├─ styles.css                  # tokens, home-page layout, components, responsive rules
+│  ├─ pages.css                   # inner-page frame, cards, dialogs, responsive rules
 │  └─ types.ts
 ├─ index.html
 ├─ package.json
@@ -84,7 +100,11 @@ homeflow/
 - **Sign-in is a front-end demo only.** It accepts any valid email and a 6+ character password and stores a preview session in `localStorage` / `sessionStorage`. Replace `handleSignInSuccess` in `src/App.tsx` and the form submit in `src/components/SignInModal.tsx` with Supabase Auth when the backend is ready.
 - **Social links** are placeholders. Add the official SDHAI URLs to `SOCIAL_LINKS` in `src/data/content.ts`; once `href` is set, the footer renders a real link.
 - **Contact details and office hours** live in `CONTACT` in `src/data/content.ts`. Office hours were not present in the export, so they are sample values — confirm them with the HOA office.
-- **Property visual** is illustrative; replace `/public/assets/hero-community.jpg` or wire the card to live listings later.
+- **Properties** are sample listings (`PROPERTIES` in `src/data/pages.ts`): prices, specs, descriptions, and features are illustrative. The detail page CTA opens a pre-filled email to the HOA office.
+- **Businesses** are sample advertisements (`BUSINESSES` in `src/data/pages.ts`): owners, offerings, and descriptions are illustrative, and all three cards reuse `/assets/hero-community.jpg` as the artwork photo. Swap in the official subdivision archway photo (e.g. `public/assets/community-gate.jpg`) and update the `image` fields when available.
+- **About SDHAI** — the welcome paragraphs and contact card come from the export; the Mission, Vision, Values, and office visit copy are sample content pending SDHAI approval, since the export was truncated.
+- **Account Terms** — copy matches the export (“Draft for SDHAI approval”); “Back to registration” opens the demo sign-in dialog because no separate registration page exists in the prototype.
+- **Property visual** is illustrative; replace `/public/assets/hero-community.jpg` or wire the cards to live listings later.
 - **Logo** is a vector recreation of the SDHAI seal (`src/components/Logo.tsx`). Swap in the official seal file if the association provides one.
 
 ## Credits

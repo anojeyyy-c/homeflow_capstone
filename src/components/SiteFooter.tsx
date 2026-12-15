@@ -21,7 +21,7 @@ export function SiteFooter({ onToast }: SiteFooterProps) {
     <footer className="site-footer">
       <div className="site-footer__inner">
         <div className="footer-brand">
-          <a href="#home" className="footer-brand__link" aria-label="HomeFlow — back to top">
+          <a href="#/" className="footer-brand__link" aria-label="HomeFlow — back to home">
             <Logo size={40} wordmarkSize={28} />
           </a>
           <p className="footer-brand__tagline">Community services, made simpler.</p>

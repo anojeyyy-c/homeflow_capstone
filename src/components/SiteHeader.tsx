@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, LogOut, Menu, ShieldCheck, UserRound, X } from 'lucide-react';
-import { NAV_LINKS, type SectionId } from '../data/content';
-import type { DemoSession, SignInIntent } from '../types';
+import { NAV_LINKS } from '../data/content';
+import type { DemoSession, PageId, SignInIntent } from '../types';
 import { Logo } from './Logo';
 
 type SiteHeaderProps = {
-  activeId: SectionId;
-  onNavigate: (id: SectionId) => void;
+  activePage: PageId | null;
   onSignIn: (intent: SignInIntent) => void;
   session: DemoSession | null;
   onSignOut: () => void;
 };
 
-export function SiteHeader({ activeId, onNavigate, onSignIn, session, onSignOut }: SiteHeaderProps) {
+export function SiteHeader({ activePage, onSignIn, session, onSignOut }: SiteHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -74,11 +73,6 @@ export function SiteHeader({ activeId, onNavigate, onSignIn, session, onSignOut 
     };
   }, [userMenuOpen]);
 
-  const handleMobileNavigate = (id: SectionId) => {
-    setMobileOpen(false);
-    onNavigate(id);
-  };
-
   const handleMobileSignIn = () => {
     setMobileOpen(false);
     onSignIn('general');
@@ -90,6 +84,14 @@ export function SiteHeader({ activeId, onNavigate, onSignIn, session, onSignOut 
     onSignOut();
   };
 
+  /** Re-clicking the link for the page you are already on scrolls back to the top. */
+  const handleNavClick = (href: string) => {
+    setMobileOpen(false);
+    if (window.location.hash === href) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const firstName = session?.name.split(' ')[0] ?? '';
 
   return (
@@ -97,23 +99,23 @@ export function SiteHeader({ activeId, onNavigate, onSignIn, session, onSignOut 
       <div className="site-header__inner">
         <a
           className="site-header__brand"
-          href="#home"
-          aria-label="HomeFlow — back to top"
-          onClick={() => onNavigate('home')}
+          href="#/"
+          aria-label="HomeFlow — back to home"
+          onClick={() => handleNavClick('#/')}
         >
           <Logo size={48} wordmarkSize={28} />
         </a>
 
         <nav className="site-header__nav" aria-label="Primary navigation">
           {NAV_LINKS.map((link) => {
-            const isActive = activeId === link.id;
+            const isActive = activePage === link.id;
             return (
               <a
                 key={link.id}
                 href={link.href}
                 className={`nav-link ${link.compact ? 'nav-link--compact' : ''} ${isActive ? 'is-active' : ''}`.trim()}
                 aria-current={isActive ? 'page' : undefined}
-                onClick={() => onNavigate(link.id)}
+                onClick={() => handleNavClick(link.href)}
               >
                 <span className="nav-link__label">{link.label}</span>
               </a>
@@ -181,7 +183,7 @@ export function SiteHeader({ activeId, onNavigate, onSignIn, session, onSignOut 
         <div id="mobile-navigation" className="mobile-menu">
           <nav className="mobile-menu__nav" aria-label="Mobile navigation">
             {NAV_LINKS.map((link, index) => {
-              const isActive = activeId === link.id;
+              const isActive = activePage === link.id;
               return (
                 <a
                   key={link.id}
@@ -189,7 +191,7 @@ export function SiteHeader({ activeId, onNavigate, onSignIn, session, onSignOut 
                   className={`mobile-menu__link ${isActive ? 'is-active' : ''}`.trim()}
                   aria-current={isActive ? 'page' : undefined}
                   style={{ animationDelay: `${60 + index * 45}ms` }}
-                  onClick={() => handleMobileNavigate(link.id)}
+                  onClick={() => handleNavClick(link.href)}
                 >
                   <span className="mobile-menu__index">0{index + 1}</span>
                   {link.label}

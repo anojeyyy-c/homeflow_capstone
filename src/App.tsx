@@ -1,7 +1,6 @@
-import { useCallback, useState } from 'react';
-import { NAV_LINKS } from './data/content';
-import { useActiveSection } from './hooks/useActiveSection';
-import type { DemoSession, SignInIntent } from './types';
+import { useCallback, useEffect, useState } from 'react';
+import { useHashRoute } from './hooks/useHashRoute';
+import type { DemoSession, PageId, SignInIntent } from './types';
 import { CommunitySection } from './components/CommunitySection';
 import { FaqSection } from './components/FaqSection';
 import { Hero } from './components/Hero';
@@ -13,8 +12,13 @@ import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
 import { SdhaiSection } from './components/SdhaiSection';
 import { Toast } from './components/Toast';
+import { AboutPage } from './pages/AboutPage';
+import { BusinessPage } from './pages/BusinessPage';
+import { PropertiesPage } from './pages/PropertiesPage';
+import { PropertyDetailPage } from './pages/PropertyDetailPage';
+import { ServicesPage } from './pages/ServicesPage';
+import { TermsPage } from './pages/TermsPage';
 
-const SECTION_IDS = NAV_LINKS.map((link) => link.id);
 const SESSION_KEY = 'homeflow-demo-session';
 
 function parseSession(raw: string | null): DemoSession | null {
@@ -56,11 +60,33 @@ function clearStoredSession() {
 }
 
 export default function App() {
-  const [activeId, setActiveId] = useActiveSection(SECTION_IDS);
+  const route = useHashRoute();
   const [session, setSession] = useState<DemoSession | null>(readStoredSession);
   const [signInOpen, setSignInOpen] = useState(false);
   const [signInIntent, setSignInIntent] = useState<SignInIntent>('general');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const activePage: PageId | null =
+    route.page === 'property' || route.page === 'properties' ? null : route.page;
+  const isHome = route.page === 'home';
+
+  // Reset the scroll position on page changes; bare anchors scroll to a home section.
+  useEffect(() => {
+    if (route.page === 'home' && route.anchor) {
+      const anchor = route.anchor;
+      const frame = window.requestAnimationFrame(() => {
+        const target = document.getElementById(anchor);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+        }
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    return undefined;
+  }, [route]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -101,28 +127,55 @@ export default function App() {
 
   return (
     <>
-      <a href="#main-content" className="skip-link">
+      <a
+        href="#main-content"
+        className="skip-link"
+        onClick={(event) => {
+          // Keep the hash router on the current page and move focus to the content instead.
+          event.preventDefault();
+          const main = document.getElementById('main-content');
+          if (main) {
+            main.focus({ preventScroll: true });
+            main.scrollIntoView();
+          }
+        }}
+      >
         Skip to main content
       </a>
 
       <SiteHeader
-        activeId={activeId}
-        onNavigate={setActiveId}
+        activePage={activePage}
         onSignIn={openSignIn}
         session={session}
         onSignOut={handleSignOut}
       />
 
-      <main id="main-content">
-        <div id="home">
-          <InfoStrip />
-          <Hero onSignIn={() => openSignIn('general')} />
-        </div>
-        <ServicesSection onSignIn={openSignIn} />
-        <CommunitySection />
-        <PropertySection />
-        <SdhaiSection />
-        <FaqSection />
+      <main id="main-content" tabIndex={-1} className={isHome ? undefined : 'page-main'}>
+        {isHome ? (
+          <>
+            <div id="home">
+              <InfoStrip />
+              <Hero onSignIn={() => openSignIn('general')} />
+            </div>
+            <ServicesSection onSignIn={openSignIn} />
+            <CommunitySection />
+            <PropertySection />
+            <SdhaiSection />
+            <FaqSection />
+          </>
+        ) : route.page === 'services' ? (
+          <ServicesPage onSignIn={openSignIn} />
+        ) : route.page === 'business' ? (
+          <BusinessPage />
+        ) : route.page === 'properties' ? (
+          <PropertiesPage />
+        ) : route.page === 'property' ? (
+          <PropertyDetailPage slug={route.slug} />
+        ) : route.page === 'terms' ? (
+          <TermsPage onSignIn={openSignIn} />
+        ) : (
+          <AboutPage />
+        )}
       </main>
 
       <SiteFooter onToast={showToast} />

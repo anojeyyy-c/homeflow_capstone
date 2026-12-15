@@ -36,6 +36,10 @@ type FieldErrors = {
 };
 
 const INTENT_COPY: Record<Exclude<SignInIntent, 'general'>, { label: string; note: string }> = {
+  facilities: {
+    label: 'Facility bookings',
+    note: 'Sign in to view shared facilities, usage guidelines, and reservation details.',
+  },
   payments: {
     label: 'Payments & records',
     note: 'Sign in to view your dues, payment history, and outstanding balances.',
@@ -43,6 +47,10 @@ const INTENT_COPY: Record<Exclude<SignInIntent, 'general'>, { label: string; not
   documents: {
     label: 'Documents & concerns',
     note: 'Sign in to request documents and follow up on community concerns.',
+  },
+  community: {
+    label: 'Community forum',
+    note: 'Sign in to join resident discussions and connect with your neighbors.',
   },
 };
 
