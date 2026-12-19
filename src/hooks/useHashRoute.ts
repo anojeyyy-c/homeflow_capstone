@@ -4,6 +4,10 @@ import type { Route } from '../types';
 const PAGE_TITLES: Record<Route['page'], string> = {
   home: 'HomeFlow — SDHAI Community Services',
   login: 'Sign in — HomeFlow',
+  register: 'Create account — HomeFlow',
+  'register-details': 'Additional information — HomeFlow',
+  'change-password': 'Change password — HomeFlow',
+  verify: 'Verify your code — HomeFlow',
   services: 'Our Services — HomeFlow',
   business: 'Residents’ Business Advertisement — HomeFlow',
   properties: 'Properties — HomeFlow',
@@ -16,6 +20,10 @@ const PAGE_TITLES: Record<Route['page'], string> = {
  * Hash routes used by the public pages:
  *   #/            → P01.01 Home
  *   #/login       → Sign in (optional ?intent=payments|documents|facilities|community)
+ *   #/register    → Create account (step 1)
+ *   #/register/details → Registration step 2 — additional information + document upload
+ *   #/change-password  → Choose a new password (from "Forgot your password?")
+ *   #/verify      → Six-digit code verification (sign-in 2FA or new-account email check)
  *   #/services    → P01.02 Services
  *   #/business    → Residents' Business Advertisement
  *   #/properties  → P01.03 Properties
@@ -43,6 +51,12 @@ export function parseRoute(hash: string): Route {
           : undefined;
       return { page: 'login', intent: validIntent };
     }
+    case 'register':
+      return tail === 'details' ? { page: 'register-details' } : { page: 'register' };
+    case 'change-password':
+      return { page: 'change-password' };
+    case 'verify':
+      return { page: 'verify' };
     case 'services':
       return { page: 'services' };
     case 'business':

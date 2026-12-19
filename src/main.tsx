@@ -4,6 +4,7 @@ import '@fontsource-variable/inter';
 import './styles.css';
 import './pages.css';
 import './login.css';
+import './auth.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(

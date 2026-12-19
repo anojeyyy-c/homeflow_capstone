@@ -1,12 +1,7 @@
 import { PageStage } from '../components/PageStage';
 import { TERMS_PAGE } from '../data/pages';
-import type { SignInIntent } from '../types';
 
-type TermsPageProps = {
-  onSignIn: (intent: SignInIntent) => void;
-};
-
-export function TermsPage({ onSignIn }: TermsPageProps) {
+export function TermsPage() {
   return (
     <PageStage labelledBy="terms-title" className="page-stage--terms">
       <div className="page-panel terms-panel">
@@ -25,9 +20,9 @@ export function TermsPage({ onSignIn }: TermsPageProps) {
             ))}
 
             <div className="terms-actions">
-              <button type="button" className="btn btn--yellow btn--bold btn--md" onClick={() => onSignIn('general')}>
+              <a href="#/register" className="btn btn--yellow btn--bold btn--md">
                 {TERMS_PAGE.backLabel}
-              </button>
+              </a>
             </div>
           </div>
         </div>

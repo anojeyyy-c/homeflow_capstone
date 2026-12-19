@@ -13,11 +13,15 @@ import { SdhaiSection } from './components/SdhaiSection';
 import { Toast } from './components/Toast';
 import { AboutPage } from './pages/AboutPage';
 import { BusinessPage } from './pages/BusinessPage';
+import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { LoginPage } from './pages/LoginPage';
 import { PropertiesPage } from './pages/PropertiesPage';
 import { PropertyDetailPage } from './pages/PropertyDetailPage';
+import { RegisterDetailsPage } from './pages/RegisterDetailsPage';
+import { RegisterPage } from './pages/RegisterPage';
 import { ServicesPage } from './pages/ServicesPage';
 import { TermsPage } from './pages/TermsPage';
+import { VerifyPage } from './pages/VerifyPage';
 
 const SESSION_KEY = 'homeflow-demo-session';
 
@@ -64,9 +68,14 @@ export default function App() {
   const [session, setSession] = useState<DemoSession | null>(readStoredSession);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const isLogin = route.page === 'login';
+  const isAuthFlow =
+    route.page === 'login' ||
+    route.page === 'register' ||
+    route.page === 'register-details' ||
+    route.page === 'change-password' ||
+    route.page === 'verify';
   const activePage: PageId | null =
-    route.page === 'property' || route.page === 'properties' || route.page === 'login' ? null : route.page;
+    route.page === 'property' || route.page === 'properties' || isAuthFlow ? null : route.page;
   const isHome = route.page === 'home';
 
   // Reset the scroll position on page changes; bare anchors scroll to a home section.
@@ -104,21 +113,27 @@ export default function App() {
     window.location.hash = nextHash;
   }, []);
 
-  const handleSignInSuccess = useCallback((nextSession: DemoSession, remember: boolean) => {
-    setSession(nextSession);
-    clearStoredSession();
-    try {
-      const storage = remember ? window.localStorage : window.sessionStorage;
-      storage.setItem(SESSION_KEY, JSON.stringify(nextSession));
-    } catch {
-      // Storage can be unavailable in private browsing; the in-memory session still works.
-    }
-    const roleLabel = nextSession.role === 'admin' ? 'Board / Admin' : 'Resident';
-    setToastMessage(`Welcome, ${nextSession.name}. You are previewing the ${roleLabel} experience.`);
-    if (window.location.hash.startsWith('#/login')) {
-      window.location.hash = '#/';
-    }
-  }, []);
+  const handleSignInSuccess = useCallback(
+    (nextSession: DemoSession, remember: boolean, options?: { redirect?: boolean }) => {
+      setSession(nextSession);
+      clearStoredSession();
+      try {
+        const storage = remember ? window.localStorage : window.sessionStorage;
+        storage.setItem(SESSION_KEY, JSON.stringify(nextSession));
+      } catch {
+        // Storage can be unavailable in private browsing; the in-memory session still works.
+      }
+      const roleLabel = nextSession.role === 'admin' ? 'Board / Admin' : 'Resident';
+      setToastMessage(`Welcome, ${nextSession.name}. You are previewing the ${roleLabel} experience.`);
+      const shouldRedirect = options?.redirect ?? true;
+      const onAuthRoute =
+        window.location.hash.startsWith('#/login') || window.location.hash.startsWith('#/verify');
+      if (shouldRedirect && onAuthRoute) {
+        window.location.hash = '#/';
+      }
+    },
+    [],
+  );
 
   const handleSignOut = useCallback(() => {
     setSession(null);
@@ -126,10 +141,20 @@ export default function App() {
     setToastMessage('You have been signed out of the preview.');
   }, []);
 
-  if (isLogin) {
+  if (isAuthFlow) {
     return (
       <>
-        <LoginPage intent={route.intent} onSuccess={handleSignInSuccess} />
+        {route.page === 'login' ? (
+          <LoginPage intent={route.intent} />
+        ) : route.page === 'register' ? (
+          <RegisterPage />
+        ) : route.page === 'register-details' ? (
+          <RegisterDetailsPage />
+        ) : route.page === 'change-password' ? (
+          <ChangePasswordPage />
+        ) : (
+          <VerifyPage onSuccess={handleSignInSuccess} />
+        )}
         <Toast message={toastMessage} onDismiss={dismissToast} />
       </>
     );
@@ -182,7 +207,7 @@ export default function App() {
         ) : route.page === 'property' ? (
           <PropertyDetailPage slug={route.slug} />
         ) : route.page === 'terms' ? (
-          <TermsPage onSignIn={openSignIn} />
+          <TermsPage />
         ) : (
           <AboutPage />
         )}

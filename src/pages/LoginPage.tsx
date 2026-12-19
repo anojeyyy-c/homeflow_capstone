@@ -5,27 +5,20 @@ import {
   type FormEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { ArrowLeft, Eye, EyeOff, Info, Loader2 } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { CONTACT } from '../data/content';
-import type { DemoSession, SignInIntent, UserRole } from '../types';
+import { savePendingAuth } from '../pendingAuth';
+import type { SignInIntent, UserRole } from '../types';
+import { AuthWelcome } from '../components/AuthWelcome';
 import { Logo } from '../components/Logo';
 
 type LoginPageProps = {
   intent?: SignInIntent;
-  onSuccess: (session: DemoSession, remember: boolean) => void;
 };
 
 type FieldErrors = {
   email?: string;
   password?: string;
-};
-
-type Notice = {
-  tone: 'info' | 'help';
-  before: string;
-  linkHref?: string;
-  linkLabel?: string;
-  after?: string;
 };
 
 const ROLES: UserRole[] = ['resident', 'admin'];
@@ -60,13 +53,12 @@ function deriveName(email: string): string {
   return token.charAt(0).toUpperCase() + token.slice(1);
 }
 
-export function LoginPage({ intent = 'general', onSuccess }: LoginPageProps) {
+export function LoginPage({ intent = 'general' }: LoginPageProps) {
   const [role, setRole] = useState<UserRole>('resident');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [notice, setNotice] = useState<Notice | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const submitTimerRef = useRef<number | null>(null);
@@ -84,7 +76,6 @@ export function LoginPage({ intent = 'general', onSuccess }: LoginPageProps) {
   const selectRole = (nextRole: UserRole) => {
     if (nextRole === role) return;
     setRole(nextRole);
-    setNotice(null);
   };
 
   const handleRoleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, current: UserRole) => {
@@ -128,7 +119,6 @@ export function LoginPage({ intent = 'general', onSuccess }: LoginPageProps) {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setNotice(null);
 
     if (submitting || !validate()) return;
 
@@ -137,35 +127,14 @@ export function LoginPage({ intent = 'general', onSuccess }: LoginPageProps) {
 
     submitTimerRef.current = window.setTimeout(() => {
       submitTimerRef.current = null;
-      onSuccess(
-        {
-          email: trimmedEmail,
-          name: deriveName(trimmedEmail),
-          role,
-        },
-        true,
-      );
-    }, 650);
-  };
-
-  const handleForgotPassword = () => {
-    setNotice({
-      tone: 'help',
-      before: 'Password recovery is not connected in this prototype yet. Email',
-      linkHref: `mailto:${CONTACT.email}`,
-      linkLabel: CONTACT.email,
-      after: `or call the HOA office at ${CONTACT.phones[0].display} and we will help you regain access.`,
-    });
-  };
-
-  const handleRegister = () => {
-    setNotice({
-      tone: 'info',
-      before: 'Accounts are created by the SDHAI office after residency verification. Email',
-      linkHref: `mailto:${CONTACT.email}`,
-      linkLabel: CONTACT.email,
-      after: `or visit during office hours (${CONTACT.officeHours.join(', ')}).`,
-    });
+      savePendingAuth({
+        mode: 'signin',
+        email: trimmedEmail,
+        name: deriveName(trimmedEmail),
+        role,
+      });
+      window.location.hash = '#/verify';
+    }, 500);
   };
 
   return (
@@ -293,25 +262,9 @@ export function LoginPage({ intent = 'general', onSuccess }: LoginPageProps) {
               )}
             </div>
 
-            {notice && (
-              <div className={`login-notice login-notice--${notice.tone}`} role="status">
-                <Info aria-hidden="true" />
-                <p>
-                  {notice.before}
-                  {notice.linkHref && (
-                    <>
-                      {' '}
-                      <a href={notice.linkHref}>{notice.linkLabel}</a>
-                    </>
-                  )}
-                  {notice.after ? ` ${notice.after}` : ''}
-                </p>
-              </div>
-            )}
-
-            <button type="button" className="login-forgot" onClick={handleForgotPassword}>
+            <a href="#/change-password" className="login-forgot">
               Forgot your password?
-            </button>
+            </a>
 
             <button type="submit" className="login-submit" disabled={submitting}>
               {submitting ? (
@@ -327,18 +280,18 @@ export function LoginPage({ intent = 'general', onSuccess }: LoginPageProps) {
             {role === 'resident' && (
               <p className="login-register">
                 Don’t have an account?{' '}
-                <button type="button" className="login-link login-link--bold" onClick={handleRegister}>
+                <a href="#/register" className="login-link login-link--bold">
                   Register Here
-                </button>
+                </a>
               </p>
             )}
 
             <div className="login-card__rule" aria-hidden="true" />
 
             <div className="login-card__footer">
-              <button type="button" className="login-footer-link" onClick={handleRegister}>
+              <a href="#/register" className="login-footer-link">
                 New to HomeFlow? Create an account →
-              </button>
+              </a>
               <a href={`mailto:${CONTACT.email}`} className="login-footer-link">
                 Need help? Contact the HOA office →
               </a>
@@ -346,28 +299,7 @@ export function LoginPage({ intent = 'general', onSuccess }: LoginPageProps) {
           </form>
         </section>
 
-        <aside className="login-welcome" aria-labelledby="login-welcome-title">
-          <figure className="login-welcome__photo">
-            <img
-              src="/assets/hero-community.jpg"
-              alt="Aerial view of a green residential community with tree-lined streets and family homes."
-              width={1024}
-              height={768}
-              fetchPriority="high"
-              decoding="async"
-            />
-          </figure>
-          <h2 id="login-welcome-title" className="login-welcome__title">
-            A community you
-            <br />
-            can come home to.
-          </h2>
-          <p className="login-welcome__caption">
-            HomeFlow for Severina Diamond
-            <br />
-            Homeowners Association Inc.
-          </p>
-        </aside>
+        <AuthWelcome titleId="login-welcome-title" />
       </div>
     </main>
   );

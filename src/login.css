@@ -342,13 +342,18 @@
 }
 
 .login-input.has-error {
-  border-color: #b23a2e;
-  box-shadow: 0 0 0 calc(3 * var(--u)) rgba(178, 58, 46, 0.12);
+  border-color: #c72929;
+  background: #fff0f0;
+}
+
+.login-input.has-error:hover {
+  border-color: #c72929;
 }
 
 .login-input.has-error:focus-within {
-  border-color: #b23a2e;
-  box-shadow: 0 0 0 calc(3 * var(--u)) rgba(178, 58, 46, 0.18);
+  border-color: #c72929;
+  background: #fff0f0;
+  box-shadow: 0 0 0 calc(3 * var(--u)) rgba(199, 41, 41, 0.14);
 }
 
 .login-input--password {
@@ -385,10 +390,10 @@
 
 .login-field__error {
   margin: 0;
-  color: #a5352a;
-  font-size: max(12.5px, calc(14 * var(--u)));
+  color: #c72929;
+  font-size: max(13px, calc(16 * var(--u)));
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 19px;
 }
 
 /* Inline notices for recovery / registration help */
@@ -435,6 +440,7 @@
 /* Links and primary action */
 
 .login-forgot {
+  display: block;
   align-self: stretch;
   width: 100%;
   padding: 0;
