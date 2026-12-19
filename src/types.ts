@@ -10,6 +10,7 @@ export type SignInIntent = 'general' | 'payments' | 'documents' | 'facilities' |
 
 export type Route =
   | { page: 'home'; anchor?: string }
+  | { page: 'login'; intent?: SignInIntent }
   | { page: 'services' }
   | { page: 'business' }
   | { page: 'properties' }

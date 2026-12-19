@@ -7,13 +7,13 @@ import { Hero } from './components/Hero';
 import { InfoStrip } from './components/InfoStrip';
 import { PropertySection } from './components/PropertySection';
 import { ServicesSection } from './components/ServicesSection';
-import { SignInModal } from './components/SignInModal';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
 import { SdhaiSection } from './components/SdhaiSection';
 import { Toast } from './components/Toast';
 import { AboutPage } from './pages/AboutPage';
 import { BusinessPage } from './pages/BusinessPage';
+import { LoginPage } from './pages/LoginPage';
 import { PropertiesPage } from './pages/PropertiesPage';
 import { PropertyDetailPage } from './pages/PropertyDetailPage';
 import { ServicesPage } from './pages/ServicesPage';
@@ -62,12 +62,11 @@ function clearStoredSession() {
 export default function App() {
   const route = useHashRoute();
   const [session, setSession] = useState<DemoSession | null>(readStoredSession);
-  const [signInOpen, setSignInOpen] = useState(false);
-  const [signInIntent, setSignInIntent] = useState<SignInIntent>('general');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
+  const isLogin = route.page === 'login';
   const activePage: PageId | null =
-    route.page === 'property' || route.page === 'properties' ? null : route.page;
+    route.page === 'property' || route.page === 'properties' || route.page === 'login' ? null : route.page;
   const isHome = route.page === 'home';
 
   // Reset the scroll position on page changes; bare anchors scroll to a home section.
@@ -97,12 +96,12 @@ export default function App() {
   }, []);
 
   const openSignIn = useCallback((intent: SignInIntent = 'general') => {
-    setSignInIntent(intent);
-    setSignInOpen(true);
-  }, []);
-
-  const closeSignIn = useCallback(() => {
-    setSignInOpen(false);
+    const nextHash = intent === 'general' ? '#/login' : `#/login?intent=${intent}`;
+    if (window.location.hash === nextHash) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    window.location.hash = nextHash;
   }, []);
 
   const handleSignInSuccess = useCallback((nextSession: DemoSession, remember: boolean) => {
@@ -114,9 +113,11 @@ export default function App() {
     } catch {
       // Storage can be unavailable in private browsing; the in-memory session still works.
     }
-    setSignInOpen(false);
     const roleLabel = nextSession.role === 'admin' ? 'Board / Admin' : 'Resident';
     setToastMessage(`Welcome, ${nextSession.name}. You are previewing the ${roleLabel} experience.`);
+    if (window.location.hash.startsWith('#/login')) {
+      window.location.hash = '#/';
+    }
   }, []);
 
   const handleSignOut = useCallback(() => {
@@ -124,6 +125,15 @@ export default function App() {
     clearStoredSession();
     setToastMessage('You have been signed out of the preview.');
   }, []);
+
+  if (isLogin) {
+    return (
+      <>
+        <LoginPage intent={route.intent} onSuccess={handleSignInSuccess} />
+        <Toast message={toastMessage} onDismiss={dismissToast} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -179,13 +189,6 @@ export default function App() {
       </main>
 
       <SiteFooter onToast={showToast} />
-
-      <SignInModal
-        open={signInOpen}
-        intent={signInIntent}
-        onClose={closeSignIn}
-        onSuccess={handleSignInSuccess}
-      />
 
       <Toast message={toastMessage} onDismiss={dismissToast} />
     </>
