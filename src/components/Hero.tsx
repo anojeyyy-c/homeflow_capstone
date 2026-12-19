@@ -38,7 +38,7 @@ export function Hero({ onSignIn }: HeroProps) {
         </p>
 
         <div className="hero__actions">
-          <a href="#services" className="btn btn--yellow btn--hero btn--bold">
+          <a href="#/services" className="btn btn--yellow btn--hero btn--bold">
             Explore our services
           </a>
           <button type="button" className="btn btn--white btn--hero" onClick={onSignIn}>

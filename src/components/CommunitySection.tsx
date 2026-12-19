@@ -73,7 +73,7 @@ export function CommunitySection() {
                 ))}
               </ul>
 
-              <a href="#properties" className="btn btn--yellow btn--md btn--bold">
+              <a href="#/properties" className="btn btn--yellow btn--md btn--bold">
                 Explore community listings
                 <ArrowRight size={16} aria-hidden="true" />
               </a>

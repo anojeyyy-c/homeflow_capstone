@@ -6,4 +6,20 @@ export type DemoSession = {
   role: UserRole;
 };
 
-export type SignInIntent = 'general' | 'payments' | 'documents';
+export type SignInIntent = 'general' | 'payments' | 'documents' | 'facilities' | 'community';
+
+export type Route =
+  | { page: 'home'; anchor?: string }
+  | { page: 'login'; intent?: SignInIntent }
+  | { page: 'register' }
+  | { page: 'register-details' }
+  | { page: 'change-password' }
+  | { page: 'verify' }
+  | { page: 'services' }
+  | { page: 'business' }
+  | { page: 'properties' }
+  | { page: 'property'; slug: string }
+  | { page: 'terms' }
+  | { page: 'about' };
+
+export type PageId = 'home' | 'services' | 'business' | 'about' | 'terms';

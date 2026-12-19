@@ -1,4 +1,4 @@
-import { MapPin } from 'lucide-react';
+import { ArrowRight, MapPin } from 'lucide-react';
 import { CONTACT } from '../data/content';
 import { Reveal } from './Reveal';
 
@@ -41,15 +41,21 @@ export function PropertySection() {
                 verification by the SDHAI office.
               </p>
 
-              <a
-                href={CONTACT.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn--yellow btn--md btn--bold"
-              >
-                Open in Google Maps
-                <MapPin size={16} aria-hidden="true" />
-              </a>
+              <div className="property-card__actions">
+                <a href="#/properties" className="btn btn--yellow btn--md btn--bold">
+                  Browse properties
+                  <ArrowRight size={16} aria-hidden="true" />
+                </a>
+                <a
+                  href={CONTACT.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn--white btn--md"
+                >
+                  Open in Google Maps
+                  <MapPin size={16} aria-hidden="true" />
+                </a>
+              </div>
 
               <p className="fine-print">Illustrative community image. Sample listings for prototype.</p>
             </div>

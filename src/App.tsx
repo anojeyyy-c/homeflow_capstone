@@ -1,20 +1,28 @@
-import { useCallback, useState } from 'react';
-import { NAV_LINKS } from './data/content';
-import { useActiveSection } from './hooks/useActiveSection';
-import type { DemoSession, SignInIntent } from './types';
+import { useCallback, useEffect, useState } from 'react';
+import { useHashRoute } from './hooks/useHashRoute';
+import type { DemoSession, PageId, SignInIntent } from './types';
 import { CommunitySection } from './components/CommunitySection';
 import { FaqSection } from './components/FaqSection';
 import { Hero } from './components/Hero';
 import { InfoStrip } from './components/InfoStrip';
 import { PropertySection } from './components/PropertySection';
 import { ServicesSection } from './components/ServicesSection';
-import { SignInModal } from './components/SignInModal';
 import { SiteFooter } from './components/SiteFooter';
 import { SiteHeader } from './components/SiteHeader';
 import { SdhaiSection } from './components/SdhaiSection';
 import { Toast } from './components/Toast';
+import { AboutPage } from './pages/AboutPage';
+import { BusinessPage } from './pages/BusinessPage';
+import { ChangePasswordPage } from './pages/ChangePasswordPage';
+import { LoginPage } from './pages/LoginPage';
+import { PropertiesPage } from './pages/PropertiesPage';
+import { PropertyDetailPage } from './pages/PropertyDetailPage';
+import { RegisterDetailsPage } from './pages/RegisterDetailsPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { ServicesPage } from './pages/ServicesPage';
+import { TermsPage } from './pages/TermsPage';
+import { VerifyPage } from './pages/VerifyPage';
 
-const SECTION_IDS = NAV_LINKS.map((link) => link.id);
 const SESSION_KEY = 'homeflow-demo-session';
 
 function parseSession(raw: string | null): DemoSession | null {
@@ -56,11 +64,37 @@ function clearStoredSession() {
 }
 
 export default function App() {
-  const [activeId, setActiveId] = useActiveSection(SECTION_IDS);
+  const route = useHashRoute();
   const [session, setSession] = useState<DemoSession | null>(readStoredSession);
-  const [signInOpen, setSignInOpen] = useState(false);
-  const [signInIntent, setSignInIntent] = useState<SignInIntent>('general');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const isAuthFlow =
+    route.page === 'login' ||
+    route.page === 'register' ||
+    route.page === 'register-details' ||
+    route.page === 'change-password' ||
+    route.page === 'verify';
+  const activePage: PageId | null =
+    route.page === 'property' || route.page === 'properties' || isAuthFlow ? null : route.page;
+  const isHome = route.page === 'home';
+
+  // Reset the scroll position on page changes; bare anchors scroll to a home section.
+  useEffect(() => {
+    if (route.page === 'home' && route.anchor) {
+      const anchor = route.anchor;
+      const frame = window.requestAnimationFrame(() => {
+        const target = document.getElementById(anchor);
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+        }
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    return undefined;
+  }, [route]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -71,27 +105,35 @@ export default function App() {
   }, []);
 
   const openSignIn = useCallback((intent: SignInIntent = 'general') => {
-    setSignInIntent(intent);
-    setSignInOpen(true);
-  }, []);
-
-  const closeSignIn = useCallback(() => {
-    setSignInOpen(false);
-  }, []);
-
-  const handleSignInSuccess = useCallback((nextSession: DemoSession, remember: boolean) => {
-    setSession(nextSession);
-    clearStoredSession();
-    try {
-      const storage = remember ? window.localStorage : window.sessionStorage;
-      storage.setItem(SESSION_KEY, JSON.stringify(nextSession));
-    } catch {
-      // Storage can be unavailable in private browsing; the in-memory session still works.
+    const nextHash = intent === 'general' ? '#/login' : `#/login?intent=${intent}`;
+    if (window.location.hash === nextHash) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
-    setSignInOpen(false);
-    const roleLabel = nextSession.role === 'admin' ? 'Board / Admin' : 'Resident';
-    setToastMessage(`Welcome, ${nextSession.name}. You are previewing the ${roleLabel} experience.`);
+    window.location.hash = nextHash;
   }, []);
+
+  const handleSignInSuccess = useCallback(
+    (nextSession: DemoSession, remember: boolean, options?: { redirect?: boolean }) => {
+      setSession(nextSession);
+      clearStoredSession();
+      try {
+        const storage = remember ? window.localStorage : window.sessionStorage;
+        storage.setItem(SESSION_KEY, JSON.stringify(nextSession));
+      } catch {
+        // Storage can be unavailable in private browsing; the in-memory session still works.
+      }
+      const roleLabel = nextSession.role === 'admin' ? 'Board / Admin' : 'Resident';
+      setToastMessage(`Welcome, ${nextSession.name}. You are previewing the ${roleLabel} experience.`);
+      const shouldRedirect = options?.redirect ?? true;
+      const onAuthRoute =
+        window.location.hash.startsWith('#/login') || window.location.hash.startsWith('#/verify');
+      if (shouldRedirect && onAuthRoute) {
+        window.location.hash = '#/';
+      }
+    },
+    [],
+  );
 
   const handleSignOut = useCallback(() => {
     setSession(null);
@@ -99,40 +141,79 @@ export default function App() {
     setToastMessage('You have been signed out of the preview.');
   }, []);
 
+  if (isAuthFlow) {
+    return (
+      <>
+        {route.page === 'login' ? (
+          <LoginPage intent={route.intent} />
+        ) : route.page === 'register' ? (
+          <RegisterPage />
+        ) : route.page === 'register-details' ? (
+          <RegisterDetailsPage />
+        ) : route.page === 'change-password' ? (
+          <ChangePasswordPage />
+        ) : (
+          <VerifyPage onSuccess={handleSignInSuccess} />
+        )}
+        <Toast message={toastMessage} onDismiss={dismissToast} />
+      </>
+    );
+  }
+
   return (
     <>
-      <a href="#main-content" className="skip-link">
+      <a
+        href="#main-content"
+        className="skip-link"
+        onClick={(event) => {
+          // Keep the hash router on the current page and move focus to the content instead.
+          event.preventDefault();
+          const main = document.getElementById('main-content');
+          if (main) {
+            main.focus({ preventScroll: true });
+            main.scrollIntoView();
+          }
+        }}
+      >
         Skip to main content
       </a>
 
       <SiteHeader
-        activeId={activeId}
-        onNavigate={setActiveId}
+        activePage={activePage}
         onSignIn={openSignIn}
         session={session}
         onSignOut={handleSignOut}
       />
 
-      <main id="main-content">
-        <div id="home">
-          <InfoStrip />
-          <Hero onSignIn={() => openSignIn('general')} />
-        </div>
-        <ServicesSection onSignIn={openSignIn} />
-        <CommunitySection />
-        <PropertySection />
-        <SdhaiSection />
-        <FaqSection />
+      <main id="main-content" tabIndex={-1} className={isHome ? undefined : 'page-main'}>
+        {isHome ? (
+          <>
+            <div id="home">
+              <InfoStrip />
+              <Hero onSignIn={() => openSignIn('general')} />
+            </div>
+            <ServicesSection onSignIn={openSignIn} />
+            <CommunitySection />
+            <PropertySection />
+            <SdhaiSection />
+            <FaqSection />
+          </>
+        ) : route.page === 'services' ? (
+          <ServicesPage onSignIn={openSignIn} />
+        ) : route.page === 'business' ? (
+          <BusinessPage />
+        ) : route.page === 'properties' ? (
+          <PropertiesPage />
+        ) : route.page === 'property' ? (
+          <PropertyDetailPage slug={route.slug} />
+        ) : route.page === 'terms' ? (
+          <TermsPage />
+        ) : (
+          <AboutPage />
+        )}
       </main>
 
       <SiteFooter onToast={showToast} />
-
-      <SignInModal
-        open={signInOpen}
-        intent={signInIntent}
-        onClose={closeSignIn}
-        onSuccess={handleSignInSuccess}
-      />
 
       <Toast message={toastMessage} onDismiss={dismissToast} />
     </>
