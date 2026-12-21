@@ -281,6 +281,15 @@
   min-width: 0;
 }
 
+.auth-success__actions--dashboard {
+  flex-wrap: wrap;
+  gap: calc(16 * var(--u));
+}
+
+.auth-success__actions--dashboard > .auth-action {
+  flex: 1 1 calc(200 * var(--u));
+}
+
 .auth-status {
   display: flex;
   flex-direction: column;

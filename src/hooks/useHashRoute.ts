@@ -8,6 +8,7 @@ const PAGE_TITLES: Record<Route['page'], string> = {
   'register-details': 'Additional information — HomeFlow',
   'change-password': 'Change password — HomeFlow',
   verify: 'Verify your code — HomeFlow',
+  dashboard: 'Resident dashboard — HomeFlow',
   services: 'Our Services — HomeFlow',
   business: 'Residents’ Business Advertisement — HomeFlow',
   properties: 'Properties — HomeFlow',
@@ -57,6 +58,8 @@ export function parseRoute(hash: string): Route {
       return { page: 'change-password' };
     case 'verify':
       return { page: 'verify' };
+    case 'dashboard':
+      return { page: 'dashboard' };
     case 'services':
       return { page: 'services' };
     case 'business':
