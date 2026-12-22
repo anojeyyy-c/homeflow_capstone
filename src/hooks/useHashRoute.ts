@@ -9,6 +9,7 @@ const PAGE_TITLES: Record<Route['page'], string> = {
   'change-password': 'Change password — HomeFlow',
   verify: 'Verify your code — HomeFlow',
   dashboard: 'Resident dashboard — HomeFlow',
+  admin: 'Admin dashboard — HomeFlow',
   services: 'Our Services — HomeFlow',
   business: 'Residents’ Business Advertisement — HomeFlow',
   properties: 'Properties — HomeFlow',
@@ -25,6 +26,8 @@ const PAGE_TITLES: Record<Route['page'], string> = {
  *   #/register/details → Registration step 2 — additional information + document upload
  *   #/change-password  → Choose a new password (from "Forgot your password?")
  *   #/verify      → Six-digit code verification (sign-in 2FA or new-account email check)
+ *   #/dashboard   → Resident portal (residents only)
+ *   #/admin       → Admin portal (administrators only)
  *   #/services    → P01.02 Services
  *   #/business    → Residents' Business Advertisement
  *   #/properties  → P01.03 Properties
@@ -60,6 +63,8 @@ export function parseRoute(hash: string): Route {
       return { page: 'verify' };
     case 'dashboard':
       return { page: 'dashboard' };
+    case 'admin':
+      return { page: 'admin' };
     case 'services':
       return { page: 'services' };
     case 'business':

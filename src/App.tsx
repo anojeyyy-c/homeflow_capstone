@@ -12,6 +12,7 @@ import { SiteHeader } from './components/SiteHeader';
 import { SdhaiSection } from './components/SdhaiSection';
 import { Toast } from './components/Toast';
 import { AboutPage } from './pages/AboutPage';
+import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { BusinessPage } from './pages/BusinessPage';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -77,25 +78,39 @@ export default function App() {
     route.page === 'change-password' ||
     route.page === 'verify';
   const isDashboard = route.page === 'dashboard';
+  const isAdmin = route.page === 'admin';
   const activePage: PageId | null =
-    route.page === 'property' || route.page === 'properties' || isAuthFlow || isDashboard
+    route.page === 'property' ||
+    route.page === 'properties' ||
+    isAuthFlow ||
+    isDashboard ||
+    isAdmin
       ? null
       : route.page;
   const isHome = route.page === 'home';
 
-  // The resident portal is only available to a signed-in resident.
+  // Residents use the resident portal; administrators use the admin portal.
   useEffect(() => {
-    if (!isDashboard || session?.role === 'resident') return;
+    if (!isDashboard && !isAdmin) return;
 
-    // Signing out of the portal deliberately returns to the public homepage.
+    const expectedRole = isAdmin ? 'admin' : 'resident';
+    if (session?.role === expectedRole) return;
+
+    // Signing out of a portal deliberately returns to the public homepage.
     if (signedOutFromDashboardRef.current) {
       signedOutFromDashboardRef.current = false;
       window.location.hash = '#/';
       return;
     }
 
-    window.location.hash = session ? '#/' : '#/login';
-  }, [isDashboard, session]);
+    if (!session) {
+      window.location.hash = '#/login';
+      return;
+    }
+
+    // A signed-in session on the other role's portal goes to its own portal.
+    window.location.hash = session.role === 'admin' ? '#/admin' : '#/dashboard';
+  }, [isDashboard, isAdmin, session]);
 
   // Reset the scroll position on page changes; bare anchors scroll to a home section.
   useEffect(() => {
@@ -142,14 +157,14 @@ export default function App() {
       } catch {
         // Storage can be unavailable in private browsing; the in-memory session still works.
       }
-      const roleLabel = nextSession.role === 'admin' ? 'Board / Admin' : 'Resident';
-      setToastMessage(`Welcome, ${nextSession.name}. You are previewing the ${roleLabel} experience.`);
+      const roleLabel = nextSession.role === 'admin' ? 'Administrator' : 'Resident';
+      setToastMessage(`Welcome, ${nextSession.name}. You are signed in as ${roleLabel}.`);
       const shouldRedirect = options?.redirect ?? true;
       const onAuthRoute =
         window.location.hash.startsWith('#/login') || window.location.hash.startsWith('#/verify');
       if (shouldRedirect && onAuthRoute) {
-        // Residents land in the resident portal; board/admin previews return to the public site.
-        window.location.hash = nextSession.role === 'resident' ? '#/dashboard' : '#/';
+        // Residents land in the resident portal; administrators land in the admin portal.
+        window.location.hash = nextSession.role === 'admin' ? '#/admin' : '#/dashboard';
       }
     },
     [],
@@ -197,6 +212,22 @@ export default function App() {
         ) : (
           <VerifyPage onSuccess={handleSignInSuccess} />
         )}
+        <Toast message={toastMessage} onDismiss={dismissToast} />
+      </>
+    );
+  }
+
+  if (isAdmin) {
+    if (session?.role !== 'admin') return null;
+
+    return (
+      <>
+        <AdminDashboardPage
+          session={session}
+          onSignOut={handleDashboardSignOut}
+          onToast={showToast}
+          onUpdateProfile={handleUpdateProfile}
+        />
         <Toast message={toastMessage} onDismiss={dismissToast} />
       </>
     );

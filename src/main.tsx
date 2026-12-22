@@ -7,6 +7,7 @@ import './pages.css';
 import './login.css';
 import './auth.css';
 import './dashboard.css';
+import './admin.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(

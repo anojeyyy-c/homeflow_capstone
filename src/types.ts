@@ -16,6 +16,7 @@ export type Route =
   | { page: 'change-password' }
   | { page: 'verify' }
   | { page: 'dashboard' }
+  | { page: 'admin' }
   | { page: 'services' }
   | { page: 'business' }
   | { page: 'properties' }
