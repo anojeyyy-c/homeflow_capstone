@@ -15,6 +15,7 @@ export type Route =
   | { page: 'register-details' }
   | { page: 'change-password' }
   | { page: 'verify' }
+  | { page: 'dashboard' }
   | { page: 'services' }
   | { page: 'business' }
   | { page: 'properties' }

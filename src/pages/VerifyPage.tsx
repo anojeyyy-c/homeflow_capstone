@@ -287,7 +287,10 @@ export function VerifyPage({ onSuccess }: VerifyPageProps) {
               </p>
             </div>
 
-            <div className="auth-success__actions">
+            <div className="auth-success__actions auth-success__actions--dashboard">
+              <a href="#/dashboard" className="login-submit auth-action">
+                Go to your dashboard
+              </a>
               <button
                 type="button"
                 className="login-submit auth-action"

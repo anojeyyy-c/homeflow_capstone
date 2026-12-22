@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, LogOut, Menu, ShieldCheck, UserRound, X } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, LogOut, Menu, ShieldCheck, UserRound, X } from 'lucide-react';
 import { NAV_LINKS } from '../data/content';
 import type { DemoSession, PageId, SignInIntent } from '../types';
 import { Logo } from './Logo';
@@ -149,6 +149,17 @@ export function SiteHeader({ activePage, onSignIn, session, onSignOut }: SiteHea
                     {session.role === 'admin' ? <ShieldCheck size={14} aria-hidden="true" /> : <UserRound size={14} aria-hidden="true" />}
                     {session.role === 'admin' ? 'Board / Admin preview' : 'Resident preview'}
                   </p>
+                  {session.role === 'resident' && (
+                    <a
+                      href="#/dashboard"
+                      className="user-menu__dashboard"
+                      role="menuitem"
+                      onClick={() => setUserMenuOpen(false)}
+                    >
+                      <LayoutDashboard size={15} aria-hidden="true" />
+                      Open dashboard
+                    </a>
+                  )}
                   <button type="button" className="user-menu__signout" role="menuitem" onClick={handleSignOut}>
                     <LogOut size={15} aria-hidden="true" />
                     Sign out
@@ -212,6 +223,16 @@ export function SiteHeader({ activePage, onSignIn, session, onSignOut }: SiteHea
                     <span>{session.role === 'admin' ? 'Board / Admin preview' : 'Resident preview'}</span>
                   </div>
                 </div>
+                {session.role === 'resident' && (
+                  <a
+                    href="#/dashboard"
+                    className="btn btn--yellow btn--lg btn--bold mobile-menu__signin"
+                    onClick={() => setMobileOpen(false)}
+                  >
+                    <LayoutDashboard size={18} aria-hidden="true" />
+                    Open dashboard
+                  </a>
+                )}
                 <button type="button" className="btn btn--ghost btn--lg mobile-menu__signout" onClick={handleSignOut}>
                   <LogOut size={18} aria-hidden="true" />
                   Sign out

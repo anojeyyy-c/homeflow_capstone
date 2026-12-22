@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useHashRoute } from './hooks/useHashRoute';
 import type { DemoSession, PageId, SignInIntent } from './types';
 import { CommunitySection } from './components/CommunitySection';
@@ -14,6 +14,7 @@ import { Toast } from './components/Toast';
 import { AboutPage } from './pages/AboutPage';
 import { BusinessPage } from './pages/BusinessPage';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { PropertiesPage } from './pages/PropertiesPage';
 import { PropertyDetailPage } from './pages/PropertyDetailPage';
@@ -67,6 +68,7 @@ export default function App() {
   const route = useHashRoute();
   const [session, setSession] = useState<DemoSession | null>(readStoredSession);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const signedOutFromDashboardRef = useRef(false);
 
   const isAuthFlow =
     route.page === 'login' ||
@@ -74,9 +76,26 @@ export default function App() {
     route.page === 'register-details' ||
     route.page === 'change-password' ||
     route.page === 'verify';
+  const isDashboard = route.page === 'dashboard';
   const activePage: PageId | null =
-    route.page === 'property' || route.page === 'properties' || isAuthFlow ? null : route.page;
+    route.page === 'property' || route.page === 'properties' || isAuthFlow || isDashboard
+      ? null
+      : route.page;
   const isHome = route.page === 'home';
+
+  // The resident portal is only available to a signed-in resident.
+  useEffect(() => {
+    if (!isDashboard || session?.role === 'resident') return;
+
+    // Signing out of the portal deliberately returns to the public homepage.
+    if (signedOutFromDashboardRef.current) {
+      signedOutFromDashboardRef.current = false;
+      window.location.hash = '#/';
+      return;
+    }
+
+    window.location.hash = session ? '#/' : '#/login';
+  }, [isDashboard, session]);
 
   // Reset the scroll position on page changes; bare anchors scroll to a home section.
   useEffect(() => {
@@ -129,7 +148,8 @@ export default function App() {
       const onAuthRoute =
         window.location.hash.startsWith('#/login') || window.location.hash.startsWith('#/verify');
       if (shouldRedirect && onAuthRoute) {
-        window.location.hash = '#/';
+        // Residents land in the resident portal; board/admin previews return to the public site.
+        window.location.hash = nextSession.role === 'resident' ? '#/dashboard' : '#/';
       }
     },
     [],
@@ -139,6 +159,28 @@ export default function App() {
     setSession(null);
     clearStoredSession();
     setToastMessage('You have been signed out of the preview.');
+  }, []);
+
+  const handleDashboardSignOut = useCallback(() => {
+    signedOutFromDashboardRef.current = true;
+    handleSignOut();
+    window.location.hash = '#/';
+  }, [handleSignOut]);
+
+  const handleUpdateProfile = useCallback((nextSession: DemoSession) => {
+    setSession(nextSession);
+    try {
+      const stored =
+        window.localStorage.getItem(SESSION_KEY) ?? window.sessionStorage.getItem(SESSION_KEY);
+      if (stored) {
+        const storage = window.localStorage.getItem(SESSION_KEY)
+          ? window.localStorage
+          : window.sessionStorage;
+        storage.setItem(SESSION_KEY, JSON.stringify(nextSession));
+      }
+    } catch {
+      // Storage can be unavailable in private browsing; the in-memory session still updates.
+    }
   }, []);
 
   if (isAuthFlow) {
@@ -155,6 +197,22 @@ export default function App() {
         ) : (
           <VerifyPage onSuccess={handleSignInSuccess} />
         )}
+        <Toast message={toastMessage} onDismiss={dismissToast} />
+      </>
+    );
+  }
+
+  if (isDashboard) {
+    if (session?.role !== 'resident') return null;
+
+    return (
+      <>
+        <DashboardPage
+          session={session}
+          onSignOut={handleDashboardSignOut}
+          onToast={showToast}
+          onUpdateProfile={handleUpdateProfile}
+        />
         <Toast message={toastMessage} onDismiss={dismissToast} />
       </>
     );
