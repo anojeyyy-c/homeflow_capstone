@@ -11,7 +11,7 @@ import { StatusPill } from './ui';
    Shared dialog behavior: focus hand-off, scroll lock, Escape, tab loop
    -------------------------------------------------------------------------- */
 
-function useDialogBehavior<T extends HTMLElement>(
+export function useDialogBehavior<T extends HTMLElement>(
   dialogRef: RefObject<T | null>,
   initialFocusRef: RefObject<HTMLElement | null>,
   onClose: () => void,

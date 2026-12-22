@@ -15,7 +15,12 @@ export type DashboardSection =
   | 'notifications'
   | 'help';
 
-export type DashboardView = DashboardSection | 'activity' | 'settings' | 'business';
+export type DashboardView =
+  | DashboardSection
+  | 'activity'
+  | 'settings'
+  | 'business'
+  | 'reservations-calendar';
 
 export type StatusTone = 'green' | 'amber' | 'blue' | 'slate' | 'red';
 
@@ -32,7 +37,12 @@ export type ActivityItem = {
   tone: StatusTone;
 };
 
-export type ReservationStatus = 'Approved' | 'Pending' | 'Cancelled';
+export type ReservationStatus =
+  | 'Approved'
+  | 'In review'
+  | 'Rescheduled'
+  | 'Completed'
+  | 'Cancelled';
 
 export type Reservation = {
   id: string;
@@ -43,9 +53,25 @@ export type Reservation = {
   date: string;
   dateLabel: string;
   time: string;
+  guests: number;
   status: ReservationStatus;
   tone: StatusTone;
 };
+
+/** Pill tone used for each reservation status across the portal. */
+export function reservationTone(status: ReservationStatus): StatusTone {
+  switch (status) {
+    case 'Approved':
+    case 'Completed':
+      return 'green';
+    case 'In review':
+      return 'amber';
+    case 'Rescheduled':
+      return 'blue';
+    case 'Cancelled':
+      return 'red';
+  }
+}
 
 export type DocumentStatus = 'In review' | 'Ready for pickup' | 'Completed';
 
@@ -219,6 +245,11 @@ export function formatShortDate(date: Date): string {
   return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+/** Day + month label used by the next-reservation card, e.g. "24 October". */
+export function formatDayMonth(date: Date): string {
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+}
+
 /** Hides the middle digits of a mobile number, e.g. "+63 9•• ••• ••34". */
 export function maskMobile(value: string): string {
   const digits = value.replace(/\D/g, '');
@@ -280,36 +311,133 @@ export function nextReference(prefix: 'RSV' | 'PAY' | 'DOC' | 'CON'): string {
    -------------------------------------------------------------------------- */
 
 const TODAY = startOfDay(new Date());
-const reservationOneDate = addDays(TODAY, 5);
-const reservationTwoDate = addDays(TODAY, 2);
 
 export const INITIAL_BALANCE = 1500;
 
+function seedReservation(input: Omit<Reservation, 'dateLabel' | 'tone'>): Reservation {
+  return {
+    ...input,
+    dateLabel: formatLongDate(parseISODate(input.date)),
+    tone: reservationTone(input.status),
+  };
+}
+
+/**
+ * Seed reservations from the Reservations export: one Approved, two In review,
+ * three Completed, three Cancelled, plus one Rescheduled booking. The first
+ * five rows feed the overview table in the same order as the design.
+ */
 export const INITIAL_RESERVATIONS: Reservation[] = [
-  {
+  seedReservation({
     id: 'res-1',
     reference: 'RSV-0241',
     facilityId: 'clubhouse',
     facility: 'Clubhouse',
-    purpose: 'Family celebration',
-    date: toISODate(reservationOneDate),
-    dateLabel: formatLongDate(reservationOneDate),
+    purpose: 'Family gathering',
+    date: '2026-10-24',
     time: '2:00 PM – 6:00 PM',
+    guests: 30,
     status: 'Approved',
-    tone: 'green',
-  },
-  {
+  }),
+  seedReservation({
     id: 'res-2',
-    reference: 'RSV-0239',
+    reference: 'RSV-0240',
+    facilityId: 'pool',
+    facility: 'Swimming Pool',
+    purpose: 'Birthday celebration',
+    date: '2026-10-31',
+    time: '8:00 AM – 10:00 AM',
+    guests: 18,
+    status: 'In review',
+  }),
+  seedReservation({
+    id: 'res-3',
+    reference: 'RSV-0238',
     facilityId: 'covered-court',
     facility: 'Covered Court',
     purpose: 'Weekend pickup game',
-    date: toISODate(reservationTwoDate),
-    dateLabel: formatLongDate(reservationTwoDate),
-    time: '8:00 AM – 10:00 AM',
-    status: 'Pending',
-    tone: 'amber',
-  },
+    date: '2026-10-17',
+    time: '6:00 PM – 8:00 PM',
+    guests: 12,
+    status: 'Rescheduled',
+  }),
+  seedReservation({
+    id: 'res-4',
+    reference: 'RSV-0236',
+    facilityId: 'multipurpose',
+    facility: 'Multi-purpose Court',
+    purpose: 'Barangay assembly',
+    date: '2026-10-10',
+    time: '1:00 PM – 3:00 PM',
+    guests: 40,
+    status: 'Completed',
+  }),
+  seedReservation({
+    id: 'res-5',
+    reference: 'RSV-0231',
+    facilityId: 'clubhouse',
+    facility: 'Clubhouse',
+    purpose: 'Wedding reception',
+    date: '2026-09-26',
+    time: '5:00 PM – 9:00 PM',
+    guests: 60,
+    status: 'Cancelled',
+  }),
+  seedReservation({
+    id: 'res-6',
+    reference: 'RSV-0239',
+    facilityId: 'covered-court',
+    facility: 'Covered Court',
+    purpose: 'Inter-block basketball',
+    date: '2026-11-07',
+    time: '3:00 PM – 5:00 PM',
+    guests: 15,
+    status: 'In review',
+  }),
+  seedReservation({
+    id: 'res-7',
+    reference: 'RSV-0229',
+    facilityId: 'pool',
+    facility: 'Swimming Pool',
+    purpose: 'Family reunion',
+    date: '2026-09-19',
+    time: '8:00 AM – 12:00 PM',
+    guests: 25,
+    status: 'Completed',
+  }),
+  seedReservation({
+    id: 'res-8',
+    reference: 'RSV-0222',
+    facilityId: 'clubhouse',
+    facility: 'Clubhouse',
+    purpose: 'Baptism reception',
+    date: '2026-09-05',
+    time: '11:00 AM – 3:00 PM',
+    guests: 35,
+    status: 'Completed',
+  }),
+  seedReservation({
+    id: 'res-9',
+    reference: 'RSV-0227',
+    facilityId: 'covered-court',
+    facility: 'Covered Court',
+    purpose: 'Inter-block league',
+    date: '2026-09-12',
+    time: '8:00 AM – 12:00 PM',
+    guests: 20,
+    status: 'Cancelled',
+  }),
+  seedReservation({
+    id: 'res-10',
+    reference: 'RSV-0219',
+    facilityId: 'multipurpose',
+    facility: 'Multi-purpose Court',
+    purpose: 'Zumba session',
+    date: '2026-08-29',
+    time: '6:00 PM – 8:00 PM',
+    guests: 22,
+    status: 'Cancelled',
+  }),
 ];
 
 export const INITIAL_REQUESTS: DocumentRequest[] = [

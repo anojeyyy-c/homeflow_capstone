@@ -9,8 +9,18 @@ import {
   ConcernsView,
   DocumentsView,
   PaymentsView,
-  ReservationsView,
 } from '../components/dashboard/ServiceViews';
+import {
+  ReservationDrawer,
+  type ReservationDrawerMode,
+  type ReservationInput,
+} from '../components/dashboard/ReservationDrawer';
+import {
+  ReservationsRail,
+  ReservationsView,
+  type ReservationFilter,
+} from '../components/dashboard/ReservationsView';
+import { ReservationsCalendarView } from '../components/dashboard/ReservationsCalendarView';
 import {
   ActivityView,
   ForumView,
@@ -59,6 +69,13 @@ type DialogKind = 'payment' | 'business-status' | null;
 
 type BusinessMode = 'submit' | 'update';
 
+type ReservationDrawerState = {
+  mode: ReservationDrawerMode;
+  reservationId?: string;
+  facilityId?: FacilityId;
+  date?: string | null;
+};
+
 export function DashboardPage({
   session,
   onSignOut,
@@ -84,6 +101,9 @@ export function DashboardPage({
   const [calendarFacility, setCalendarFacility] = useState<FacilityId>('clubhouse');
   const [calendarMonth, setCalendarMonth] = useState(() => startOfMonth(new Date()));
   const [calendarDate, setCalendarDate] = useState<string | null>(null);
+
+  const [reservationFilter, setReservationFilter] = useState<ReservationFilter>('all');
+  const [resDrawer, setResDrawer] = useState<ReservationDrawerState | null>(null);
 
   const leftRef = useRef<HTMLDivElement | null>(null);
   const activityIdRef = useRef(100);
@@ -112,10 +132,14 @@ export function DashboardPage({
   const goTo = useCallback((next: DashboardView) => {
     setView(next);
     setMobileOpen(false);
+    if (next !== 'reservations' && next !== 'reservations-calendar') {
+      setReservationFilter('all');
+    }
   }, []);
 
   const closeMobile = useCallback(() => setMobileOpen(false), []);
   const closeDialog = useCallback(() => setDialog(null), []);
+  const closeDrawer = useCallback(() => setResDrawer(null), []);
 
   const pushActivity = useCallback((item: Omit<ActivityItem, 'id'>) => {
     activityIdRef.current += 1;
@@ -124,7 +148,25 @@ export function DashboardPage({
   }, []);
 
   const activeReservations = useMemo(
-    () => reservations.filter((reservation) => reservation.status !== 'Cancelled').length,
+    () =>
+      reservations.filter(
+        (reservation) =>
+          reservation.status === 'Approved' ||
+          reservation.status === 'In review' ||
+          reservation.status === 'Rescheduled',
+      ).length,
+    [reservations],
+  );
+
+  /** The next approved booking (or the nearest active one) for the rail card. */
+  const nextReservation = useMemo(
+    () =>
+      reservations.find((reservation) => reservation.status === 'Approved') ??
+      reservations.find(
+        (reservation) =>
+          reservation.status === 'In review' || reservation.status === 'Rescheduled',
+      ) ??
+      null,
     [reservations],
   );
   const openRequests = useMemo(
@@ -168,8 +210,19 @@ export function DashboardPage({
     [todayLabel, todayShort, pushActivity, onToast],
   );
 
+  const openBookDrawer = useCallback(
+    (options?: { facilityId?: FacilityId; date?: string | null }) => {
+      setResDrawer({
+        mode: 'book',
+        facilityId: options?.facilityId ?? calendarFacility,
+        date: options?.date ?? calendarDate,
+      });
+    },
+    [calendarFacility, calendarDate],
+  );
+
   const handleBook = useCallback(
-    (input: { facilityId: FacilityId; date: string; time: string; purpose: string }) => {
+    (input: ReservationInput) => {
       const facility = facilityLabel(input.facilityId);
       const dateLabel = formatLongDate(parseISODate(input.date));
       const reference = nextReference('RSV');
@@ -178,11 +231,12 @@ export function DashboardPage({
         reference,
         facilityId: input.facilityId,
         facility,
-        purpose: input.purpose || 'Facility booking',
+        purpose: input.purpose,
         date: input.date,
         dateLabel,
         time: input.time,
-        status: 'Pending',
+        guests: input.guests,
+        status: 'In review',
         tone: 'amber',
       };
       setReservations((previous) => [reservation, ...previous]);
@@ -190,12 +244,53 @@ export function DashboardPage({
         title: `${facility} reservation`,
         reference,
         date: todayShort,
-        status: 'Pending',
+        status: 'In review',
         tone: 'amber',
       });
-      onToast(`Reservation request for the ${facility} on ${dateLabel} sent. The HOA office will confirm shortly.`);
+      setResDrawer(null);
+      // Bookings made from the calendar page land back on the overview table.
+      setView((current) => (current === 'reservations-calendar' ? 'reservations' : current));
+      onToast(
+        `Reservation request ${reference} for the ${facility} on ${dateLabel} sent. The HOA office will confirm shortly.`,
+      );
     },
     [pushActivity, todayShort, onToast],
+  );
+
+  const handleRescheduleReservation = useCallback(
+    (id: string, input: ReservationInput) => {
+      const target = reservations.find((reservation) => reservation.id === id);
+      if (!target) return;
+      const facility = facilityLabel(input.facilityId);
+      const dateLabel = formatLongDate(parseISODate(input.date));
+      setReservations((previous) =>
+        previous.map((reservation): Reservation => {
+          if (reservation.id !== id) return reservation;
+          return {
+            ...reservation,
+            facilityId: input.facilityId,
+            facility,
+            date: input.date,
+            dateLabel,
+            time: input.time,
+            guests: input.guests,
+            purpose: input.purpose,
+            status: 'Rescheduled',
+            tone: 'blue',
+          };
+        }),
+      );
+      pushActivity({
+        title: `${facility} reservation · reschedule`,
+        reference: target.reference,
+        date: todayShort,
+        status: 'Rescheduled',
+        tone: 'blue',
+      });
+      setResDrawer(null);
+      onToast(`Reschedule request for ${target.reference} sent to the HOA office.`);
+    },
+    [reservations, pushActivity, todayShort, onToast],
   );
 
   const handleCancelReservation = useCallback(
@@ -205,15 +300,16 @@ export function DashboardPage({
       setReservations((previous) =>
         previous.map((reservation): Reservation => {
           if (reservation.id !== id) return reservation;
-          return { ...reservation, status: 'Cancelled', tone: 'slate' };
+          return { ...reservation, status: 'Cancelled', tone: 'red' };
         }),
       );
       setActivity((previous) =>
         previous.map((item): ActivityItem => {
           if (item.reference !== target.reference) return item;
-          return { ...item, status: 'Cancelled', tone: 'slate' };
+          return { ...item, status: 'Cancelled', tone: 'red' };
         }),
       );
+      setResDrawer(null);
       onToast(`Reservation ${target.reference} cancelled.`);
     },
     [reservations, onToast],
@@ -335,8 +431,10 @@ export function DashboardPage({
 
   /* ----------------------------------------------------------------- render */
 
-  const isSingleColumn = view === 'settings' || view === 'business';
-  const sidebarView: DashboardView = view === 'business' ? 'overview' : view;
+  const isSingleColumn =
+    view === 'settings' || view === 'business' || view === 'reservations-calendar';
+  const sidebarView: DashboardView =
+    view === 'business' ? 'overview' : view === 'reservations-calendar' ? 'reservations' : view;
 
   return (
     <div className="dash">
@@ -401,10 +499,29 @@ export function DashboardPage({
               <ReservationsView
                 reservations={reservations}
                 today={today}
-                initialFacility={calendarFacility}
-                initialDate={calendarDate}
-                onBook={handleBook}
-                onCancel={handleCancelReservation}
+                filter={reservationFilter}
+                onFilterChange={setReservationFilter}
+                onReserve={() => openBookDrawer()}
+                onViewAvailability={() => goTo('reservations-calendar')}
+                onOpenDetails={(reservation) =>
+                  setResDrawer({ mode: 'details', reservationId: reservation.id })
+                }
+                onPayNow={handlePayNow}
+              />
+            ) : view === 'reservations-calendar' ? (
+              <ReservationsCalendarView
+                facility={calendarFacility}
+                onFacilityChange={(next) => {
+                  setCalendarFacility(next);
+                  setCalendarDate(null);
+                }}
+                month={calendarMonth}
+                onMonthChange={setCalendarMonth}
+                selectedDate={calendarDate}
+                onSelectDate={setCalendarDate}
+                today={today}
+                onBack={() => goTo('reservations')}
+                onReserve={(iso) => openBookDrawer({ facilityId: calendarFacility, date: iso })}
               />
             ) : view === 'payments' ? (
               <PaymentsView balance={balance} payments={payments} onPayNow={handlePayNow} />
@@ -442,59 +559,83 @@ export function DashboardPage({
             )}
           </div>
 
-          {!isSingleColumn && (
-          <aside className="dash__rail" aria-label="Facility calendar and community">
-            <FacilityCalendar
-              facility={calendarFacility}
-              onFacilityChange={setCalendarFacility}
-              month={calendarMonth}
-              onMonthChange={setCalendarMonth}
-              selectedDate={calendarDate}
-              onSelectDate={setCalendarDate}
-              today={today}
-            />
+          {!isSingleColumn &&
+            (view === 'reservations' ? (
+              <aside className="dash__rail" aria-label="Next reservation and facility calendar">
+                <ReservationsRail
+                  nextReservation={nextReservation}
+                  today={today}
+                  onReschedule={(reservation) =>
+                    setResDrawer({ mode: 'reschedule', reservationId: reservation.id })
+                  }
+                  onCancel={(reservation) =>
+                    setResDrawer({ mode: 'cancel', reservationId: reservation.id })
+                  }
+                  onReserve={() => openBookDrawer()}
+                  facility={calendarFacility}
+                  onFacilityChange={(next) => {
+                    setCalendarFacility(next);
+                    setCalendarDate(null);
+                  }}
+                  month={calendarMonth}
+                  onMonthChange={setCalendarMonth}
+                  selectedDate={calendarDate}
+                  onSelectDate={setCalendarDate}
+                />
+              </aside>
+            ) : (
+              <aside className="dash__rail" aria-label="Facility calendar and community">
+                <FacilityCalendar
+                  facility={calendarFacility}
+                  onFacilityChange={setCalendarFacility}
+                  month={calendarMonth}
+                  onMonthChange={setCalendarMonth}
+                  selectedDate={calendarDate}
+                  onSelectDate={setCalendarDate}
+                  today={today}
+                />
 
-            <section className="dash-promo" aria-labelledby="dash-promo-title">
-              <h2 id="dash-promo-title" className="dash-promo__title">
-                Less paperwork. More time for what matters.
-              </h2>
-              <p className="dash-promo__text">
-                Your requests, records, and community updates in one place.
-              </p>
-              <button
-                type="button"
-                className="dash-btn dash-btn--white dash-promo__btn"
-                onClick={() => goTo('reservations')}
-              >
-                Reserve a facility
-              </button>
-            </section>
+                <section className="dash-promo" aria-labelledby="dash-promo-title">
+                  <h2 id="dash-promo-title" className="dash-promo__title">
+                    Less paperwork. More time for what matters.
+                  </h2>
+                  <p className="dash-promo__text">
+                    Your requests, records, and community updates in one place.
+                  </p>
+                  <button
+                    type="button"
+                    className="dash-btn dash-btn--white dash-promo__btn"
+                    onClick={() => goTo('reservations')}
+                  >
+                    Reserve a facility
+                  </button>
+                </section>
 
-            <section className="dash-business" aria-labelledby="dash-business-title">
-              <h2 id="dash-business-title" className="dash-business__title">
-                Promote your business
-              </h2>
-              <p className="dash-business__text">
-                Submit your business details for administrator review. Approved ads show your
-                contact details so neighbors can find you directly.
-              </p>
-              <button
-                type="button"
-                className="dash-btn dash-btn--yellow dash-business__btn"
-                onClick={() => openBusiness('submit')}
-              >
-                Submit
-              </button>
-              <button
-                type="button"
-                className="dash-btn dash-btn--white dash-business__btn"
-                onClick={() => setDialog('business-status')}
-              >
-                {business ? 'Status · In review' : 'Status'}
-              </button>
-            </section>
-          </aside>
-          )}
+                <section className="dash-business" aria-labelledby="dash-business-title">
+                  <h2 id="dash-business-title" className="dash-business__title">
+                    Promote your business
+                  </h2>
+                  <p className="dash-business__text">
+                    Submit your business details for administrator review. Approved ads show your
+                    contact details so neighbors can find you directly.
+                  </p>
+                  <button
+                    type="button"
+                    className="dash-btn dash-btn--yellow dash-business__btn"
+                    onClick={() => openBusiness('submit')}
+                  >
+                    Submit
+                  </button>
+                  <button
+                    type="button"
+                    className="dash-btn dash-btn--white dash-business__btn"
+                    onClick={() => setDialog('business-status')}
+                  >
+                    {business ? 'Status · In review' : 'Status'}
+                  </button>
+                </section>
+              </aside>
+            ))}
         </div>
       </main>
 
@@ -510,6 +651,29 @@ export function DashboardPage({
             setDialog(null);
             openBusiness(business ? 'update' : 'submit');
           }}
+        />
+      )}
+
+      {resDrawer && (
+        <ReservationDrawer
+          key={`${resDrawer.mode}-${resDrawer.reservationId ?? 'new'}-${resDrawer.date ?? ''}-${resDrawer.facilityId ?? ''}`}
+          mode={resDrawer.mode}
+          reservation={
+            resDrawer.reservationId
+              ? (reservations.find((reservation) => reservation.id === resDrawer.reservationId) ??
+                null)
+              : null
+          }
+          initialFacility={resDrawer.facilityId ?? calendarFacility}
+          initialDate={resDrawer.date ?? null}
+          today={today}
+          onClose={closeDrawer}
+          onBook={handleBook}
+          onReschedule={handleRescheduleReservation}
+          onCancel={handleCancelReservation}
+          onSwitchMode={(mode) =>
+            setResDrawer((previous) => (previous ? { ...previous, mode } : previous))
+          }
         />
       )}
     </div>

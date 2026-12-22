@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
   FACILITIES,
@@ -43,6 +44,7 @@ export function FacilityCalendar({
   onSelectDate,
   today,
 }: FacilityCalendarProps) {
+  const titleId = useId();
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
   const leadingBlanks = new Date(year, monthIndex, 1).getDay();
@@ -51,9 +53,9 @@ export function FacilityCalendar({
   const todayIso = toISODate(today);
 
   return (
-    <section className="dash-cal" aria-labelledby="dash-cal-title">
+    <section className="dash-cal" aria-labelledby={titleId}>
       <div className="dash-cal__intro">
-        <h2 id="dash-cal-title" className="dash-cal__title">
+        <h2 id={titleId} className="dash-cal__title">
           Facility availability
         </h2>
         <p className="dash-cal__desc">Check a date before you reserve.</p>
